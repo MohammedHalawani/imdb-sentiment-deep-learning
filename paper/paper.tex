@@ -1,0 +1,250 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+
+% \tbd{...} marks the few items only the team can supply (names, IDs, repository link). Search for "tbd" before submitting.
+\newcommand{\tbd}[1]{\textcolor{red}{\textbf{[#1]}}}
+
+\begin{document}
+
+\title{How Much Text and How Much Data Do Deep Learning Models Need for Accurate IMDB Sentiment Classification?}
+
+\author{\IEEEauthorblockN{1\textsuperscript{st} \tbd{Team Leader Name}}
+\IEEEauthorblockA{\textit{College of Computer Science and Information Technology} \\
+\textit{Imam Abdulrahman Bin Faisal University}\\
+Dammam, Saudi Arabia \\
+\tbd{student ID / email}}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} \tbd{Team Member 2}}
+\IEEEauthorblockA{\textit{College of Computer Science and Information Technology} \\
+\textit{Imam Abdulrahman Bin Faisal University}\\
+Dammam, Saudi Arabia \\
+\tbd{student ID / email}}
+\and
+\IEEEauthorblockN{3\textsuperscript{rd} \tbd{Team Member 3}}
+\IEEEauthorblockA{\textit{College of Computer Science and Information Technology} \\
+\textit{Imam Abdulrahman Bin Faisal University}\\
+Dammam, Saudi Arabia \\
+\tbd{student ID / email}}
+}
+
+\maketitle
+
+\begin{abstract}
+We compare deep learning models for binary sentiment classification of movie reviews from the IMDB dataset on Kaggle. A TextCNN and a BiLSTM trained from scratch are compared with BERT fine-tuned in two stages, with frozen BERT embeddings and logistic regression as a baseline. Beyond overall accuracy, we ask how much text and how much labelled data each model needs. With 20,000 training reviews, fine-tuned BERT reaches a test macro-F1 of 0.916, against 0.883 for the BiLSTM and 0.869 for the TextCNN. Trained on only 1,000 reviews, fine-tuned BERT still reaches 0.892, more than any other model trained on 20,000 reviews, whereas the scratch models fall to about 0.76. All models lose 17 to 19 points when only the first 20 words of a review are given, showing that sentiment cues are spread across the whole review. Code and results are available online.
+\end{abstract}
+
+\begin{IEEEkeywords}
+deep learning, sentiment analysis, text classification, BERT, convolutional neural network, LSTM, data efficiency
+\end{IEEEkeywords}
+
+\section{Introduction}
+Deep learning learns useful representations directly from raw data through neural networks with many layers, and it now drives state-of-the-art systems in vision, speech and language. Sentiment analysis, deciding whether a text expresses a positive or a negative opinion, is one of its most common language applications, used for product feedback, recommendation and opinion monitoring.
+
+Kaggle.com is a widely used resource for data science projects: it hosts public datasets, notebooks and competitions, and gives students and researchers a shared basis for comparing methods. Our data is the \emph{IMDB Dataset of 50K Movie Reviews} published on Kaggle \cite{kaggleimdb}, a copy of the Large Movie Review Dataset of Maas et al.\ \cite{maas2011}.
+
+Two families of deep models are common for this task. Models trained from scratch, such as convolutional \cite{kim2014} and recurrent \cite{lstm,bilstm} networks, learn everything from the labelled data. Pretrained transformers such as BERT \cite{bert} first learn language from large unlabelled corpora and are then fine-tuned on the task. Transfer learning is known to reduce the amount of labelled data needed \cite{ulmfit}. Practitioners therefore face two practical questions that a single accuracy number does not answer: how much labelled data must be collected, and how much of each text the model must read.
+
+The purpose of this project is to develop and train deep learning models on the Kaggle IMDB data and to answer these questions in a controlled comparison. Our contributions are:
+\begin{itemize}
+\item a comparison of a TextCNN and a BiLSTM trained from scratch with BERT fine-tuned in two stages and with a frozen-BERT baseline, under one preprocessing and evaluation protocol;
+\item a text-length experiment that gives each model only the first 20, 50 or 100 words of a review;
+\item a data-size experiment with 1{,}000, 5{,}000 and 20{,}000 training reviews; and
+\item an open, reproducible notebook.
+\end{itemize}
+
+\section{Project Goals and Objectives}
+The research questions are: \emph{(RQ1) how do deep models trained from scratch compare with a fine-tuned pretrained transformer for movie-review sentiment? (RQ2) how much text does each model need? (RQ3) how much labelled training data does each model need?} We measure ``need'' by the test macro-F1 that a model reaches with a given amount of text or data. The specific objectives are:
+\begin{enumerate}
+\item select the Kaggle IMDB dataset, clean it, and build balanced training, development and test sets, with the test set used only for final evaluation;
+\item implement a TextCNN and a BiLSTM and train them from scratch;
+\item fine-tune BERT and measure what fine-tuning adds over a frozen encoder;
+\item compare all models by accuracy and macro-F1, repeating the scratch models with three random seeds;
+\item evaluate every model on the first 20, 50 and 100 words of each test review; and
+\item retrain every model on 1{,}000 and 5{,}000 reviews and compare with 20{,}000.
+\end{enumerate}
+
+\section{Data Acquisition and Preprocessing}
+\subsection{Dataset}
+The Kaggle IMDB dataset \cite{kaggleimdb,maas2011} contains 50{,}000 English movie reviews, 25{,}000 labelled positive and 25{,}000 negative. Reviews are long: in our training set the mean length is 229 words and the median 172 words, and 28.3\% of reviews have more than 256 words.
+
+\subsection{Preprocessing}
+HTML entities are decoded, HTML tags (the reviews contain many line-break tags) and URLs are removed, and whitespace is collapsed. Reviews with fewer than 10 words (5 reviews) and exact duplicates (422 reviews) are removed, leaving 49{,}573 reviews. Labels are encoded as 0 (negative) and 1 (positive). We deliberately do not remove stop words or apply stemming: negation words such as ``not'' carry sentiment, and deep models learn better from natural text.
+
+For the models trained from scratch, text is lower-cased and split into word tokens (letters, digits and apostrophes). The vocabulary is built from the training set only (words seen at least twice, at most 40{,}000; 40{,}002 entries including the padding and unknown tokens). Each review is truncated or padded to 256 words, and a review with no known word receives a single unknown token so that no input is empty. BERT uses its own uncased WordPiece tokenizer, with reviews truncated to 256 sub-word tokens and an attention mask for padding.
+
+\subsection{Split}
+From the cleaned data we draw a seeded, class-balanced sample and split it into 20{,}000 training, 5{,}000 development and 10{,}000 test reviews (Table~\ref{tab:data}). The development set is used for hyper-parameter selection and early stopping; the test set is never used for training or model selection. For the data-size experiment, balanced subsets of 1{,}000 and 5{,}000 reviews are drawn from the training set, while the development and test sets stay the same.
+
+\begin{table}[htbp]
+\caption{Data splits (after cleaning)}
+\label{tab:data}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Split} & \textbf{Reviews} & \textbf{Positive} & \textbf{Median words} & \textbf{$>$256 words} \\
+\midrule
+Train & 20{,}000 & 10{,}000 & 172 & 28.3\% \\
+Dev & 5{,}000 & 2{,}500 & 175 & 29.5\% \\
+Test & 10{,}000 & 5{,}000 & 172 & 28.4\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Model Development and Training}
+All models are implemented in PyTorch \cite{pytorch}, using the Hugging Face Transformers library \cite{hftransformers} for BERT.
+
+\subsection{Models trained from scratch}
+\textbf{TextCNN} \cite{kim2014}: 200-dimensional word embeddings feed 1-D convolutions with window sizes 3, 4 and 5 (128 filters each, ReLU); max-pooling over positions, dropout and a linear layer give the class scores.
+
+\textbf{BiLSTM} \cite{lstm,bilstm}: 200-dimensional embeddings feed a 2-layer bidirectional LSTM with 128 hidden units per direction; the outputs are averaged and max-pooled over the real (non-padding) positions, followed by dropout and a linear layer.
+
+\subsection{BERT}
+We use \texttt{bert-base-uncased} \cite{bert}. A mean-pooled representation of the last layer is passed through dropout (0.3) and a linear layer. Training has two stages: in \emph{stage 1} BERT is frozen and only the classifier layer is trained (learning rate $10^{-3}$, 3 epochs); in \emph{stage 2} all weights are updated (learning rate $2\times10^{-5}$ for BERT and $10^{-4}$ for the classifier, 10\% warm-up and linear decay, 3 epochs, mixed precision, batch size 16). After every epoch the model is scored on the development set and the best epoch is kept. The stage-1 model (``BERT head only'') is also evaluated, to isolate the effect of full fine-tuning.
+
+\subsection{Baseline}
+BERT is kept frozen, each review is represented by the mean of its last-layer token vectors, and a standardized logistic regression is trained on these vectors. The regularization strength was chosen on the development set from $\{0.01, 0.1, 1, 10\}$ and was $C=0.01$.
+
+\subsection{Training procedure}
+All trainable models use AdamW \cite{adamw} with weight decay, label smoothing of 0.1 \cite{labelsmooth} and gradient clipping at 1.0. The scratch models reduce the learning rate when the development loss stops improving and stop early on development macro-F1 (patience 3, at most 15 epochs), restoring the best epoch. Dropout was chosen on the development set from $\{0.3, 0.5\}$; both models selected 0.3. The scratch models were run with three random seeds (42, 43, 44) in the main experiment; BERT, the baseline and all data-size runs used one seed (42). The data-size runs reuse the settings chosen in the main experiment. Training used a Tesla T4 GPU on Google Colab; fine-tuning BERT on 20{,}000 reviews, including evaluation, took 23 minutes.
+
+\section{Evaluation and Analysis}
+\subsection{Metrics}
+We report accuracy and macro-averaged F1 (the unweighted mean of the per-class F1 scores). Because the test set is balanced, the two are nearly identical. For the scratch models in the main experiment, scores are the mean $\pm$ the (population) standard deviation over three seeds.
+
+\subsection{Main results (RQ1)}
+Table~\ref{tab:main} and Fig.~\ref{fig:comparison} give the results with 20{,}000 training reviews.
+
+\begin{table}[htbp]
+\caption{Results with 20,000 training reviews ($\pm$: std.\ over 3 seeds)}
+\label{tab:main}
+\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Model} & \textbf{Dev macro-F1} & \textbf{Test acc.} & \textbf{Test macro-F1} \\
+\midrule
+Frozen BERT + LogReg & 0.8812 & 0.8737 & 0.8737 \\
+TextCNN & 0.8694 $\pm$ 0.0038 & 0.8694 $\pm$ 0.0072 & 0.8694 $\pm$ 0.0072 \\
+BiLSTM & 0.8843 $\pm$ 0.0006 & 0.8828 $\pm$ 0.0008 & 0.8828 $\pm$ 0.0007 \\
+BERT, head only & 0.8579 & 0.8587 & 0.8585 \\
+BERT, fine-tuned & \textbf{0.9158} & \textbf{0.9163} & \textbf{0.9163} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/model_comparison.png}
+\caption{Development and test macro-F1 with 20,000 training reviews. Error bars: standard deviation over seeds. The vertical axis starts at 0.5.}
+\label{fig:comparison}
+\end{figure}
+
+Fine-tuned BERT is clearly the best model, with a test macro-F1 of 0.9163. This is 3.4 points above the BiLSTM (0.8828), 4.7 points above the TextCNN (0.8694) and 4.3 points above the frozen-BERT baseline (0.8737). The BiLSTM is 1.3 points better than the TextCNN and far more stable across seeds (standard deviation 0.0007 against 0.0072), which suggests that reading the review in order helps for sentiment, where meaning often depends on context such as negation. Fine-tuning matters more than pretraining alone: training only a classifier on top of frozen BERT gives 0.8585 (stage 1) or 0.8737 (logistic regression), below the BiLSTM, while updating all of BERT's weights adds 5.8 points over the head-only model. The head-only model is 1.5 points below the logistic-regression baseline although both use frozen BERT features; a likely reason is that the head was trained for only three epochs with dropout and label smoothing, while the logistic regression is fitted to convergence with a tuned regularization strength. No model is biased towards one class: the share of test reviews predicted positive is between 0.48 and 0.53 for every run of the main experiment, and the confusion matrices (Fig.~\ref{fig:cm}) show similar error rates for both classes (for fine-tuned BERT, 9\% of negative and 8\% of positive reviews are misclassified).
+
+\subsection{Effect of text length (RQ2)}
+Table~\ref{tab:length} and Fig.~\ref{fig:length} show the test macro-F1 when each model receives only the first 20, 50 or 100 words of a review. Unlike tasks where the first sentence reveals the label, every model degrades sharply on short input: from the full text to 20 words, the scores fall by 17 to 19 points (for example, from 0.916 to 0.727 for fine-tuned BERT and from 0.883 to 0.711 for the BiLSTM). Since the median review has 172 words, much of the sentiment evidence, often the reviewer's final verdict, appears later in the text. Fine-tuned BERT is the best model at every length, and its lead over the next model grows from 1.6 points at 20 words to 4.7 points at 100 words. Fine-tuned BERT given only 100 words (0.8816) matches the BiLSTM given the full review (0.8828) and is better than the TextCNN and the baseline given the full review. Because all models were trained on full reviews, part of this degradation may come from the mismatch between training and test lengths.
+
+\begin{table}[htbp]
+\caption{Test macro-F1 by number of words given (20,000 training reviews)}
+\label{tab:length}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{20} & \textbf{50} & \textbf{100} & \textbf{Full} \\
+\midrule
+Frozen BERT + LogReg & 0.6808 & 0.7708 & 0.8325 & 0.8737 \\
+TextCNN & 0.6918 & 0.7582 & 0.8154 & 0.8694 \\
+BiLSTM & 0.7106 & 0.7799 & 0.8349 & 0.8828 \\
+BERT, head only & 0.6750 & 0.7565 & 0.8172 & 0.8585 \\
+BERT, fine-tuned & 0.7269 & 0.8181 & 0.8816 & 0.9163 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/text_length.png}
+\caption{Effect of text length on test macro-F1.}
+\label{fig:length}
+\end{figure}
+
+\subsection{Effect of training-set size (RQ3)}
+Table~\ref{tab:size} and Fig.~\ref{fig:size} show the test macro-F1 with 1{,}000, 5{,}000 and 20{,}000 training reviews (seed 42). The models differ greatly in how much data they need. Fine-tuned BERT trained on only 1{,}000 reviews reaches 0.8918, which is higher than every other model trained on 20 times more data; going from 1{,}000 to 20{,}000 reviews improves it by only 2.5 points. The scratch models, in contrast, need much more data: with 1{,}000 reviews they reach only 0.764 (TextCNN) and 0.762 (BiLSTM), 12.8 and 13.0 points below fine-tuned BERT, and they gain 9.5 and 12.1 points by 20{,}000 reviews. The gap to fine-tuned BERT therefore shrinks from about 13 points to 3.4 (BiLSTM) and 5.7 (TextCNN) points, and the BiLSTM curve is still rising steeply at 20{,}000 reviews. The frozen-BERT baseline is also data-efficient (0.843 with 1{,}000 reviews) but improves little with more data; the BiLSTM overtakes it only at 20{,}000 reviews. These results agree with the known data efficiency of transfer learning \cite{ulmfit}. The data-size results use a single seed; the seed-to-seed spread of the TextCNN in the main experiment (standard deviation 0.0072) shows that differences of less than about one point between single runs should not be over-interpreted.
+
+\begin{table}[htbp]
+\caption{Test macro-F1 by number of training reviews (seed 42)}
+\label{tab:size}
+\centering
+\begin{tabular}{lccc}
+\toprule
+\textbf{Model} & \textbf{1,000} & \textbf{5,000} & \textbf{20,000} \\
+\midrule
+Frozen BERT + LogReg & 0.8428 & 0.8667 & 0.8737 \\
+TextCNN & 0.7643 & 0.8215 & 0.8593 \\
+BiLSTM & 0.7621 & 0.8387 & 0.8828 \\
+BERT, head only & 0.8130 & 0.8529 & 0.8585 \\
+BERT, fine-tuned & 0.8918 & 0.9056 & 0.9163 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/data_size.png}
+\caption{Effect of training-set size on test macro-F1 (logarithmic horizontal axis).}
+\label{fig:size}
+\end{figure}
+
+\subsection{Error analysis}
+Fine-tuned BERT misclassifies 837 of the 10{,}000 test reviews. We inspected 15 of them chosen at random: 8 were positive reviews predicted negative and 7 negative reviews predicted positive. Most share one pattern: the review mixes positive and negative statements, and the overall verdict differs from much of the text. Several positive reviews begin by listing weaknesses or by citing other critics' poor opinion of the film before giving a favourable verdict, while several negative reviews begin with praise (for an actor, the photography or a single scene) before criticising the film as a whole. A few errors look like irony or possible label noise, for example a review labelled positive that describes the film in strongly negative terms. Finally, because 28\% of reviews are longer than 256 words, the final verdict of a long review may be cut off by truncation. These observations come from a small sample and are not a systematic analysis.
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/confusion_matrices.png}
+\caption{Row-normalized confusion matrices on the test set (20,000 training reviews; scratch models: seed 42).}
+\label{fig:cm}
+\end{figure*}
+
+\subsection{Training behaviour}
+Fig.~\ref{fig:curves} shows the training curves. Both scratch models overfit quickly: training accuracy keeps rising (to 0.93 for the TextCNN and 0.98 for the BiLSTM with seed 42) while development macro-F1 levels off near 0.86--0.88. Early stopping selected epochs 3, 7 and 7 for the TextCNN and 7, 10 and 4 for the BiLSTM across the three seeds. For BERT, stage 1 brought development macro-F1 only to 0.858, while the first epoch of stage 2 raised it to 0.898 and the second to 0.916, the best epoch. In the third epoch training accuracy still rose (0.949 to 0.976) while development loss increased slightly (0.233 to 0.243), the onset of overfitting, so the second epoch was kept.
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/training_curves.png}
+\caption{Training and development loss, development macro-F1 and training accuracy per epoch (20,000 training reviews, seed 42). For BERT, the dotted line separates stage 1 (head only) from stage 2 (full fine-tuning).}
+\label{fig:curves}
+\end{figure*}
+
+\subsection{Limitations}
+We use one dataset of English movie reviews, so the results may not transfer to other domains or languages. BERT, the baseline and the data-size runs were run with one seed. Reviews were truncated to 256 words (scratch models) or 256 sub-word tokens (BERT), which removes the end of 28\% of the reviews for the scratch models and of at least as many for BERT, since one word can become several tokens. The scratch models used randomly initialized word embeddings; pretrained word vectors would likely narrow their gap to BERT, especially with little data. Hyper-parameters were tuned only with 20{,}000 reviews and reused for the smaller training sets.
+
+\section{Conclusion and Future Work}
+We compared a TextCNN and a BiLSTM trained from scratch with fine-tuned BERT and a frozen-BERT baseline on IMDB sentiment classification. Fine-tuned BERT was the most accurate model (test macro-F1 0.916, against 0.883 for the BiLSTM and 0.869 for the TextCNN). It was also the most data-efficient: with only 1{,}000 training reviews it outperformed every other model trained on 20{,}000. In contrast, all models needed most of the review, losing 17 to 19 points with only the first 20 words. For practitioners, this means a pretrained transformer can greatly reduce the labelling effort for a sentiment classifier, while the full text of a review should be kept. Among the scratch models, the BiLSTM was more accurate and more stable than the TextCNN and was still improving at 20{,}000 reviews.
+
+Future work includes running every model with several seeds, using models that read longer inputs or combine the beginning and end of a review, adding pretrained word embeddings to the scratch models, testing smaller training sets (for example 100 or 250 reviews), and evaluating on reviews from other domains.
+
+\section*{Code Availability}
+The notebook and results are available at \url{https://github.com/MohammedHalawani/imdb-sentiment-deep-learning}.
+
+\begin{thebibliography}{00}
+\bibitem{kaggleimdb} lakshmi25npathi, ``IMDB Dataset of 50K Movie Reviews,'' Kaggle, 2019. [Online]. Available: \url{https://www.kaggle.com/datasets/lakshmi25npathi/imdb-dataset-of-50k-movie-reviews}
+\bibitem{maas2011} A. L. Maas, R. E. Daly, P. T. Pham, D. Huang, A. Y. Ng, and C. Potts, ``Learning word vectors for sentiment analysis,'' in \emph{Proc. 49th Annu. Meeting Assoc. Comput. Linguistics (ACL)}, 2011, pp. 142--150.
+\bibitem{bert} J. Devlin, M.-W. Chang, K. Lee, and K. Toutanova, ``BERT: Pre-training of deep bidirectional transformers for language understanding,'' in \emph{Proc. NAACL-HLT}, 2019, pp. 4171--4186.
+\bibitem{kim2014} Y. Kim, ``Convolutional neural networks for sentence classification,'' in \emph{Proc. EMNLP}, 2014, pp. 1746--1751.
+\bibitem{lstm} S. Hochreiter and J. Schmidhuber, ``Long short-term memory,'' \emph{Neural Computation}, vol. 9, no. 8, pp. 1735--1780, 1997.
+\bibitem{bilstm} M. Schuster and K. K. Paliwal, ``Bidirectional recurrent neural networks,'' \emph{IEEE Trans. Signal Process.}, vol. 45, no. 11, pp. 2673--2681, 1997.
+\bibitem{ulmfit} J. Howard and S. Ruder, ``Universal language model fine-tuning for text classification,'' in \emph{Proc. ACL}, 2018, pp. 328--339.
+\bibitem{adamw} I. Loshchilov and F. Hutter, ``Decoupled weight decay regularization,'' in \emph{Proc. ICLR}, 2019.
+\bibitem{labelsmooth} C. Szegedy, V. Vanhoucke, S. Ioffe, J. Shlens, and Z. Wojna, ``Rethinking the Inception architecture for computer vision,'' in \emph{Proc. IEEE CVPR}, 2016, pp. 2818--2826.
+\bibitem{pytorch} A. Paszke \emph{et al.}, ``PyTorch: An imperative style, high-performance deep learning library,'' in \emph{Proc. NeurIPS}, 2019.
+\bibitem{hftransformers} T. Wolf \emph{et al.}, ``Transformers: State-of-the-art natural language processing,'' in \emph{Proc. EMNLP: System Demonstrations}, 2020, pp. 38--45.
+\end{thebibliography}
+
+\end{document}

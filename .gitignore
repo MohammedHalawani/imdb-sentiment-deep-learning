@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+cache/
+cache_smoke/
+results_smoke/
+results_smoke.zip
+# the dataset comes from Kaggle; do not commit it
+data/
+IMDB Dataset.csv
+IMDB Dataset.csv.gz
+# not part of this project's repository
+archive_sanad_project/
+Templates/
+Project Guidelines.pdf
