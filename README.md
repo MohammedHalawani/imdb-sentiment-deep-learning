@@ -57,6 +57,10 @@ jupyter lab
 ```
 Put the data file in `data/`. Works on NVIDIA GPU, Apple Silicon (MPS, much slower) or CPU (very slow).
 
+## Submission
+
+`submission/` holds everything handed in for the course, all as PDF (plus the runnable notebook): the filled-in guidelines, the paper, the notebook, the output screenshots and the slides. See `submission/README.md`.
+
 ## Paper
 
 `paper/paper.tex` is the IEEE conference paper (LaTeX, `IEEEtran.cls` and all figures in `paper/figures/` included), written from the results of the run saved in `imdb_sentiment.ipynb`.

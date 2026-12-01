@@ -7,6 +7,14 @@
 \usepackage{xcolor}
 \usepackage{booktabs}
 \usepackage{url}
+\usepackage{iftex}
+% IEEEtran uses Times. Under XeTeX/LuaTeX (e.g. Tectonic) select a Times-equivalent font; pdfLaTeX (Overleaf default) is unaffected.
+\ifXeTeX\def\usetermes{1}\fi
+\ifLuaTeX\def\usetermes{1}\fi
+\ifdefined\usetermes
+\usepackage{fontspec}
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\fi
 
 % \tbd{...} marks the few items only the team can supply (names, IDs, repository link). Search for "tbd" before submitting.
 \newcommand{\tbd}[1]{\textcolor{red}{\textbf{[#1]}}}
@@ -15,54 +23,12 @@
 
 \title{How Much Text and How Much Data Do Deep Learning Models Need for Accurate IMDB Sentiment Classification?}
 
-\author{\IEEEauthorblockN{Omar Fawzi Hawsawi}
-\IEEEauthorblockA{\textit{College of Computer Science and}\\
-\textit{Information Technology}\\
-\textit{Imam Abdulrahman Bin Faisal University}\\
-Dammam, Saudi Arabia \\
-ID: 2240007072}
-\and
-\IEEEauthorblockN{Mohammed Naif Alhadi}
-\IEEEauthorblockA{\textit{College of Computer Science and}\\
-\textit{Information Technology}\\
-\textit{Imam Abdulrahman Bin Faisal University}\\
-Dammam, Saudi Arabia \\
-ID: 2240007563}
-\and
-\IEEEauthorblockN{Abdulmuhsen Mohammed Qasem}
-\IEEEauthorblockA{\textit{College of Computer Science and}\\
-\textit{Information Technology}\\
-\textit{Imam Abdulrahman Bin Faisal University}\\
-Dammam, Saudi Arabia \\
-ID: 2240007709}
-\and
-\IEEEauthorblockN{Nasser Asaad Alyousef}
-\IEEEauthorblockA{\textit{College of Computer Science and}\\
-\textit{Information Technology}\\
-\textit{Imam Abdulrahman Bin Faisal University}\\
-Dammam, Saudi Arabia \\
-ID: 2240002150}
-\and
-\IEEEauthorblockN{Abdulsamad Mousa Tuhaysha}
-\IEEEauthorblockA{\textit{College of Computer Science and}\\
-\textit{Information Technology}\\
-\textit{Imam Abdulrahman Bin Faisal University}\\
-Dammam, Saudi Arabia \\
-ID: 2240001093}
-\and
-\IEEEauthorblockN{Mohammed Omar Halawani}
-\IEEEauthorblockA{\textit{College of Computer Science and}\\
-\textit{Information Technology}\\
-\textit{Imam Abdulrahman Bin Faisal University}\\
-Dammam, Saudi Arabia \\
-ID: 2240001174}
-\and
-\IEEEauthorblockN{Dr. Mutasem Alsmadi}
-\IEEEauthorblockA{\textit{Project Supervisor}\\
-\textit{College of Computer Science and}\\
-\textit{Information Technology}\\
-\textit{Imam Abdulrahman Bin Faisal University}\\
-Dammam, Saudi Arabia}
+\author{\IEEEauthorblockN{Omar Fawzi Hawsawi (2240007072), Mohammed Naif Alhadi (2240007563),\\
+Abdulmuhsen Mohammed Qasem (2240007709), Nasser Asaad Alyousef (2240002150),\\
+Abdulsamad Mousa Tuhaysha (2240001093), Mohammed Omar Halawani (2240001174)}
+\IEEEauthorblockA{\textit{College of Computer Science and Information Technology, Imam Abdulrahman Bin Faisal University}\\
+Dammam, Saudi Arabia\\
+Project supervisor: Dr. Mutasem Alsmadi}
 }
 
 \maketitle
@@ -153,19 +119,20 @@ We report accuracy and macro-averaged F1 (the unweighted mean of the per-class F
 Table~\ref{tab:main} and Fig.~\ref{fig:comparison} give the results with 20{,}000 training reviews.
 
 \begin{table}[htbp]
-\caption{Results with 20,000 training reviews ($\pm$: std.\ over 3 seeds)}
+\caption{Results with 20,000 training reviews ($\pm$: std.\ over 3 seeds). Test accuracy equals test macro-F1 to within 0.0002 for every model.}
 \label{tab:main}
 \centering
+\small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{lccc}
+\begin{tabular}{lcc}
 \toprule
-\textbf{Model} & \textbf{Dev macro-F1} & \textbf{Test acc.} & \textbf{Test macro-F1} \\
+\textbf{Model} & \textbf{Dev macro-F1} & \textbf{Test macro-F1} \\
 \midrule
-Frozen BERT + LogReg & 0.8812 & 0.8737 & 0.8737 \\
-TextCNN & 0.8694 $\pm$ 0.0038 & 0.8694 $\pm$ 0.0072 & 0.8694 $\pm$ 0.0072 \\
-BiLSTM & 0.8843 $\pm$ 0.0006 & 0.8828 $\pm$ 0.0008 & 0.8828 $\pm$ 0.0007 \\
-BERT, head only & 0.8579 & 0.8587 & 0.8585 \\
-BERT, fine-tuned & \textbf{0.9158} & \textbf{0.9163} & \textbf{0.9163} \\
+Frozen BERT + LogReg & 0.8812 & 0.8737 \\
+TextCNN & 0.8694 $\pm$ 0.0038 & 0.8694 $\pm$ 0.0072 \\
+BiLSTM & 0.8843 $\pm$ 0.0006 & 0.8828 $\pm$ 0.0007 \\
+BERT, head only & 0.8579 & 0.8585 \\
+BERT, fine-tuned & \textbf{0.9158} & \textbf{0.9163} \\
 \bottomrule
 \end{tabular}
 \end{table}
