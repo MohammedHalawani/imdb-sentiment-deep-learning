@@ -15,23 +15,54 @@
 
 \title{How Much Text and How Much Data Do Deep Learning Models Need for Accurate IMDB Sentiment Classification?}
 
-\author{\IEEEauthorblockN{1\textsuperscript{st} \tbd{Team Leader Name}}
-\IEEEauthorblockA{\textit{College of Computer Science and Information Technology} \\
+\author{\IEEEauthorblockN{Omar Fawzi Hawsawi}
+\IEEEauthorblockA{\textit{College of Computer Science and}\\
+\textit{Information Technology}\\
 \textit{Imam Abdulrahman Bin Faisal University}\\
 Dammam, Saudi Arabia \\
-\tbd{student ID / email}}
+ID: 2240007072}
 \and
-\IEEEauthorblockN{2\textsuperscript{nd} \tbd{Team Member 2}}
-\IEEEauthorblockA{\textit{College of Computer Science and Information Technology} \\
+\IEEEauthorblockN{Mohammed Naif Alhadi}
+\IEEEauthorblockA{\textit{College of Computer Science and}\\
+\textit{Information Technology}\\
 \textit{Imam Abdulrahman Bin Faisal University}\\
 Dammam, Saudi Arabia \\
-\tbd{student ID / email}}
+ID: 2240007563}
 \and
-\IEEEauthorblockN{3\textsuperscript{rd} \tbd{Team Member 3}}
-\IEEEauthorblockA{\textit{College of Computer Science and Information Technology} \\
+\IEEEauthorblockN{Abdulmuhsen Mohammed Qasem}
+\IEEEauthorblockA{\textit{College of Computer Science and}\\
+\textit{Information Technology}\\
 \textit{Imam Abdulrahman Bin Faisal University}\\
 Dammam, Saudi Arabia \\
-\tbd{student ID / email}}
+ID: 2240007709}
+\and
+\IEEEauthorblockN{Nasser Asaad Alyousef}
+\IEEEauthorblockA{\textit{College of Computer Science and}\\
+\textit{Information Technology}\\
+\textit{Imam Abdulrahman Bin Faisal University}\\
+Dammam, Saudi Arabia \\
+ID: 2240002150}
+\and
+\IEEEauthorblockN{Abdulsamad Mousa Tuhaysha}
+\IEEEauthorblockA{\textit{College of Computer Science and}\\
+\textit{Information Technology}\\
+\textit{Imam Abdulrahman Bin Faisal University}\\
+Dammam, Saudi Arabia \\
+ID: 2240001093}
+\and
+\IEEEauthorblockN{Mohammed Omar Halawani}
+\IEEEauthorblockA{\textit{College of Computer Science and}\\
+\textit{Information Technology}\\
+\textit{Imam Abdulrahman Bin Faisal University}\\
+Dammam, Saudi Arabia \\
+ID: 2240001174}
+\and
+\IEEEauthorblockN{Dr. Mutasem Alsmadi}
+\IEEEauthorblockA{\textit{Project Supervisor}\\
+\textit{College of Computer Science and}\\
+\textit{Information Technology}\\
+\textit{Imam Abdulrahman Bin Faisal University}\\
+Dammam, Saudi Arabia}
 }
 
 \maketitle
@@ -229,6 +260,9 @@ We use one dataset of English movie reviews, so the results may not transfer to 
 We compared a TextCNN and a BiLSTM trained from scratch with fine-tuned BERT and a frozen-BERT baseline on IMDB sentiment classification. Fine-tuned BERT was the most accurate model (test macro-F1 0.916, against 0.883 for the BiLSTM and 0.869 for the TextCNN). It was also the most data-efficient: with only 1{,}000 training reviews it outperformed every other model trained on 20{,}000. In contrast, all models needed most of the review, losing 17 to 19 points with only the first 20 words. For practitioners, this means a pretrained transformer can greatly reduce the labelling effort for a sentiment classifier, while the full text of a review should be kept. Among the scratch models, the BiLSTM was more accurate and more stable than the TextCNN and was still improving at 20{,}000 reviews.
 
 Future work includes running every model with several seeds, using models that read longer inputs or combine the beginning and end of a review, adding pretrained word embeddings to the scratch models, testing smaller training sets (for example 100 or 250 reviews), and evaluating on reviews from other domains.
+
+\section*{Acknowledgment}
+The authors thank Dr. Mutasem Alsmadi for supervising this project.
 
 \section*{Code Availability}
 The notebook and results are available at \url{https://github.com/MohammedHalawani/imdb-sentiment-deep-learning}.
